@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Private Chat</title>
+
+<style>
+
+body{
+font-family:Arial;
+background:#0f172a;
+color:white;
+text-align:center;
+}
+
+#login,#home,#chat{
+display:none;
+padding:40px;
+}
+
+#messages{
+height:300px;
+overflow:auto;
+background:#020617;
+padding:10px;
+border-radius:10px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div id="login">
+<h2>Password</h2>
+<input id="pass">
+<button onclick="enter()">Enter</button>
+</div>
+
+<div id="home">
+<h2>Chat Rooms</h2>
+
+<input id="name" placeholder="name">
+
+<br><br>
+
+<button onclick="create()">Create Room</button>
+
+<br><br>
+
+<input id="room" placeholder="room id">
+<button onclick="join()">Join Room</button>
+
+</div>
+
+<div id="chat">
+
+<h2 id="title"></h2>
+
+<div>Online: <span id="online">0</span></div>
+
+<div id="messages"></div>
+
+<div id="typing"></div>
+
+<input id="msg">
+
+<button onclick="send()">Send</button>
+
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+
+<script>
+
+let socket=io()
+
+let room=""
+let name=""
+let color=""
+
+login.style.display="block"
+
+function enter(){
+
+if(pass.value=="#aditi777"){
+login.style.display="none"
+home.style.display="block"
+}
+
+}
+
+function create(){
+
+room=Math.random().toString(36).slice(2,7)
+
+start()
+
+}
+
+function join(){
+
+room=document.getElementById("room").value
+
+start()
+
+}
+
+function start(){
+
+name=document.getElementById("name").value || "anon"
+
+color="#"+Math.floor(Math.random()*16777215).toString(16)
+
+home.style.display="none"
+chat.style.display="block"
+
+title.innerText="Room "+room
+
+socket.emit("join",{room,name,color})
+
+}
+
+function send(){
+
+socket.emit("message",msg.value)
+
+msg.value=""
+
+}
+
+msg.addEventListener("input",()=>{
+socket.emit("typing")
+})
+
+socket.on("message",(m)=>{
+
+let div=document.createElement("div")
+
+div.id=m.id
+
+div.innerHTML=`<span style="color:${m.color}">${m.name}</span>: ${m.text}`
+
+messages.appendChild(div)
+
+setTimeout(()=>{
+socket.emit("seen",m.id)
+},800)
+
+})
+
+socket.on("delete",(id)=>{
+let e=document.getElementById(id)
+if(e) e.remove()
+})
+
+socket.on("typing",(n)=>{
+typing.innerText=n+" typing..."
+setTimeout(()=>typing.innerText="",1000)
+})
+
+socket.on("online",(n)=>{
+online.innerText=n
+})
+
+/* Screenshot protection attempt */
+
+document.addEventListener("keyup",(e)=>{
+if(e.key=="PrintScreen"){
+document.body.innerHTML="Screenshots disabled"
+}
+})
+
+document.addEventListener("visibilitychange",()=>{
+if(document.hidden){
+document.body.style.filter="blur(20px)"
+}else{
+document.body.style.filter="none"
+}
+})
+
+</script>
+
+</body>
+</html>
